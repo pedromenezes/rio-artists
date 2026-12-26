@@ -55,3 +55,36 @@ An interactive map showcasing the musical heritage of Rio de Janeiro's neighborh
 - Artist information generated using AI and manually verified
 - Spotify API integration for fetching artist IDs and music playback
 - Custom script for automated Spotify artist ID retrieval using their API
+
+## Dependency security and reproducible builds
+
+Use the Node.js 24 LTS version in `.nvmrc` locally and the exact npm version in
+`package.json`. Vercel selects maintained 24.x patches; its install command
+runs the same checked bootstrap used locally:
+
+```sh
+nvm use
+node scripts/install-locked.mjs
+npm run test:security
+npm run build
+```
+
+The installer validates the lockfile before fetching anything, bootstraps
+the exact npm tarball only after verifying its reviewed SHA-512 digest, and
+runs `npm ci` without dependency lifecycle scripts. Direct package versions
+are exact pins matching the existing lockfile, not fresh upgrades. Packages are fetched
+over HTTPS from the official npm registry; git, arbitrary tarball and local
+file/directory dependencies are not accepted. The esbuild platform package
+needed by Vite is already installed by npm; esbuild and fsevents install
+scripts are not run.
+
+For intentional updates, use the pinned npm version. Keep the 7-day minimum
+release age enabled, review all lockfile entries and install scripts that
+changed, and run `npm run check:lock`, `npm audit`,
+`npm audit signatures`, the tests and a production build before merging.
+Never run `npm audit fix --force` or automatically publish a dependency
+upgrade. An unavailable registry or audit service is not evidence that a
+package is safe. Signatures and provenance confirm origin/integrity where
+available, not the absence of malicious code. Review relevant advisory and
+supply-chain incident reports as well. A new npm version must update both the
+package-manager pin and its independently reviewed tarball digest.
